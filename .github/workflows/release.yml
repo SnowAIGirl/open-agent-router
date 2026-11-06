@@ -31,7 +31,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - os: macos-14
+          - os: macos-15
             rust-target: aarch64-apple-darwin
             arch-label: macos-arm64
           - os: ubuntu-22.04
@@ -46,7 +46,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           repository: ${{ env.SOURCE_REPO }}
-          token: ${{ secrets.SOURCE_REPO_PAT }}
+          token: ${{ secrets.SOURCE_REPO_PAT || github.token }}
           ref: master
 
       - uses: oven-sh/setup-bun@v2
@@ -142,6 +142,7 @@ jobs:
         shell: bash
         run: |
           TAG="${{ inputs.tag || github.ref_name }}"
+          VER="${TAG#v}"
           BUCKET="open-agent-router"
           BASE="https://api.cloudflare.com/client/v4/accounts/${CF_ACCOUNT_ID}/r2/buckets/${BUCKET}/objects"
           AUTH="Authorization: Bearer ${CF_R2_TOKEN}"
@@ -167,7 +168,7 @@ jobs:
           echo "Uploaded ${uploaded} assets to R2"
 
           # latest.json
-          echo "{\"latestVersion\":\"${TAG}\",\"releaseNotes\":\"Release ${TAG}\"}" > /tmp/latest.json
+          echo "{\"latestVersion\":\"${VER}\",\"releaseNotes\":\"Release ${TAG}\"}" > /tmp/latest.json
           resp=$(curl -sf -X PUT "${BASE}/latest.json" -H "${AUTH}" \
             -H "Content-Type: application/json" --data-binary "@/tmp/latest.json" 2>&1)
           if echo "$resp" | python3 -c "import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get('success') else 1)" 2>/dev/null; then
