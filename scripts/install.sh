@@ -9,7 +9,6 @@ OAR_BIN_DIR="$OAR_HOME/bin"
 OAR_BIN="$OAR_BIN_DIR/oar"
 
 GITHUB_API="https://api.github.com/repos/SnowAIGirl/open-agent-router/releases/latest"
-GITEE_API="https://gitee.com/api/v5/repos/SnowAIGirl/open-agent-router/releases?page=1&per_page=1"
 R2_LATEST="https://oar-down.snow-agent.com/latest.json"
 R2_BASE="https://oar-down.snow-agent.com/releases"
 
@@ -41,7 +40,7 @@ if [[ -f "$OAR_HOME/manifest.json" ]]; then
   LOCAL_VER=$(grep -o '"version"[[:space:]]*:[[:space:]]*"[^"]*"' "$OAR_HOME/manifest.json" | cut -d'"' -f4 || true)
 fi
 
-# ── Fetch latest release info (R2 → GitHub → Gitee) ──
+# ── Fetch latest release info (R2 → GitHub) ──
 echo "Checking latest version..."
 
 LATEST_VER=""
@@ -66,16 +65,6 @@ if [[ -z "$LATEST_VER" ]]; then
     LATEST_VER=$(echo "$GH_JSON" | grep -o '"tag_name"[[:space:]]*:[[:space:]]*"v[^"]*"' | sed 's/.*"v\([^"]*\)".*/\1/' || true)
     ASSET_NAME="oar-update-${LATEST_VER}-${PLATFORM}-${ARCH_LABEL}.tar.gz"
     DOWNLOAD_URL=$(echo "$GH_JSON" | grep -o "\"browser_download_url\":\"[^\"]*${ASSET_NAME}[^\"]*\"" | head -1 | cut -d'"' -f4 || true)
-  fi
-fi
-
-# Try Gitee
-if [[ -z "$LATEST_VER" ]]; then
-  GE_JSON=$(curl -fsSL --connect-timeout 5 --max-time 10 "$GITEE_API" 2>/dev/null || true)
-  if [[ -n "$GE_JSON" ]]; then
-    LATEST_VER=$(echo "$GE_JSON" | grep -o '"tag_name"[[:space:]]*:[[:space:]]*"v[^"]*"' | sed 's/.*"v\([^"]*\)".*/\1/' || true)
-    ASSET_NAME="oar-update-${LATEST_VER}-${PLATFORM}-${ARCH_LABEL}.tar.gz"
-    DOWNLOAD_URL=$(echo "$GE_JSON" | grep -o "\"browser_download_url\":\"[^\"]*${ASSET_NAME}[^\"]*\"" | head -1 | cut -d'"' -f4 || true)
   fi
 fi
 
@@ -161,7 +150,7 @@ elif [[ -d "$HOME/.local/bin" ]] || mkdir -p "$HOME/.local/bin" 2>/dev/null; the
     *)
       for rc in "$HOME/.bashrc" "$HOME/.zshrc" "$HOME/.profile"; do
         if [[ -f "$rc" ]]; then
-          # 避免重复添加
+          # Avoid duplicate additions
           if ! grep -q ".open-agent-router" "$rc" && ! grep -q '\.local/bin' "$rc" 2>/dev/null; then
             echo "" >> "$rc"
             echo "# OAR" >> "$rc"
