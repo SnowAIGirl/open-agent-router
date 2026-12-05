@@ -182,24 +182,7 @@ jobs:
           fi
 
           # latest.json (preserve minShellVersion from release/manifest.json when present)
-          python3 - "${VER}" "${TAG}" << 'PY'
-import glob, json, sys
-ver, tag = sys.argv[1], sys.argv[2]
-min_shell = None
-for p in glob.glob('**/manifest.json', recursive=True):
-    try:
-        with open(p, 'r', encoding='utf-8') as f:
-            min_shell = json.load(f).get('minShellVersion') or None
-        if min_shell:
-            break
-    except Exception:
-        pass
-payload = {'latestVersion': ver, 'releaseNotes': f'Release {tag}'}
-if min_shell:
-    payload['minShellVersion'] = min_shell
-with open('/tmp/latest.json', 'w', encoding='utf-8') as f:
-    json.dump(payload, f)
-PY
+          python3 -c 'import glob,json,sys; ver,tag=sys.argv[1],sys.argv[2]; ms=next((json.load(open(p)).get("minShellVersion") for p in glob.glob("**/manifest.json",recursive=True) if json.load(open(p)).get("minShellVersion")),None); d={"latestVersion":ver,"releaseNotes":f"Release {tag}"}; (d.update({"minShellVersion":ms}) if ms else None); json.dump(d,open("/tmp/latest.json","w"))' "${VER}" "${TAG}"
           resp=$(curl -sf -X PUT "${BASE}/latest.json" -H "${AUTH}" \
             -H "Content-Type: application/json" --data-binary "@/tmp/latest.json" 2>&1)
           if echo "$resp" | python3 -c "import json,sys; d=json.load(sys.stdin); sys.exit(0 if d.get('success') else 1)" 2>/dev/null; then
