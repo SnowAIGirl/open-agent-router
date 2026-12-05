@@ -19,7 +19,7 @@
 
 <br/>
 
-**English** · [中文](README_ZH.md) · [한국어](README_KO.md)
+**English** · [中文](https://www.open-agent-router.com/zh-CN/) · [한국어](https://www.open-agent-router.com/ko/)
 
 </div>
 
@@ -42,7 +42,7 @@
 
 ## 📊 At a Glance
 
-| 11 Agents | 4 Protocols | 1 Port | 0 Cloud |
+| 12 Agents | 4 Protocols | 1 Port | 0 Cloud |
 |-----------|-------------|--------|---------|
 
 ## ✨ Features
@@ -54,6 +54,12 @@
 - **Model Alias / Ignore Client Names** — Agents send whatever model name they want. OAR maps it to the real upstream model via alias tables.
 - **Keypool + Protocol Auto-adapt** — Multiple API keys per provider with weighted rotation. Anthropic ↔ OpenAI ↔ Responses ↔ Gemini — auto-detected and converted.
 - **Dashboard & Analytics** — Request counts, token usage, success rates — by model, project, agent, or account. Time-range aware with trend charts.
+- **Shared Memory + Auto-distillation** — Chat history is distilled into durable memories behind a quality gate; cross-agent second-pass synthesis builds team consensus. Priority-ranked injection at session start and request time.
+- **Memory ACL & Governance** — Per-memory visibility (public / role / private), agent-level opt-outs, feedback scoring, and retention eviction — with `oar memory` / `oar blackboard` CLI for scripting.
+- **Kanban, Roles & Workspaces** — One-click dispatcher start; tasks auto-flow along the parent chain. Roles carry isolated memory subspaces and per-role group binding.
+- **Unified Multi-Agent Sessions** — Browse, search, pin, and continue sessions across Claude Code, Codex, Antigravity (CLI & Desktop), Hermes, Kimi Code, DeepSeek Harness, and OpenClaw from one workbench, with cascading model + reasoning-effort selection, permission presets, `@` / `📎` file references, and server-side turn queuing.
+- **One-Click Config Restore** — Bind any agent globally or per project, and restore its official config cleanly anytime from the UI or API.
+- **WeChat Remote Bridge** — Chat with your local agents from WeChat with direct slash commands, natural-language switching, numeric quick-pick, `@agent` one-shot routing, reasoning control, live typing keepalive, and bidirectional file/image/archive attachments.
 - **Internationalized UI** — English, 中文, 한국어.
 
 ## 🚀 Quick Start
@@ -86,10 +92,54 @@ oar agent list
 | **Hermes** | OpenAI Chat Completions | `/project/xxx/v1/chat/completions` |
 | **OpenClaw** | Custom | `/project/xxx/v1/chat/completions` |
 | **Gemini CLI** | Google AI | `/project/xxx/v1/models` |
+| **Antigravity CLI** | Gemini API | `/agent/antigravity` or `/p/xxx/antigravity` |
 | **OpenCode** | OpenAI Chat Completions | `/project/xxx/v1/chat/completions` |
 | **Kimi Code** | OpenAI Chat Completions | `/project/xxx/v1/chat/completions` |
 | **Qwen Code** | OpenAI Chat Completions | `/project/xxx/v1/chat/completions` |
 | **GitHub Copilot CLI** | OpenAI Chat Completions | `/project/xxx/v1/chat/completions` |
+| **DeepSeek Harness (`dsh`)** | Anthropic / OpenAI / Responses | `/agent/dsh` or `/project/xxx` |
+
+### Antigravity CLI
+
+Install `agy` and bind Antigravity CLI to a group, account, or model in OAR. Once the global config is generated, open a new Zsh or Bash terminal on macOS or Linux and run `agy`. In other macOS or Linux shells, run `~/.gemini/antigravity-oar/launch`. In Windows Command Prompt, run `"%USERPROFILE%\.gemini\antigravity-oar\launch.cmd"`.
+
+For a project binding, run `oar open --agent antigravity` from the project directory or add `--project <name>`. Use `/model` inside the CLI to choose from the bound models. [Antigravity CLI model settings](https://antigravity.google/docs/settings/?tab=cli#custommodelsconfig-and-gcp)
+
+## WeChat
+
+Open **Settings → WeChat**, scan the QR code with your personal WeChat account, and confirm on your phone. The bot accepts direct messages from the account that bound it.
+
+| Command / Shortcut | What it does |
+| --- | --- |
+| `/agent` | List available agents (`hermes`, `antigravity`/`agy`, `codex`, `claude`, `kimi`, `dsh`, `openclaw`) |
+| `/agent <name>` | Switch agent (supports aliases like `agy`/`cc`/`oc`, fuzzy match, or replying with a list number) |
+| `@agy <msg>` | One-shot switch to the named agent and send `<msg>` immediately |
+| `/sessions` or `/session` | List up to 10 recent resumable sessions; reply with a bare number (e.g. `2`) to switch |
+| `/resume <number \| title>` | Resume a session by list number or title |
+| `/new` or `/session new` | Start a new session on the next message |
+| `/model [name] [effort]` | List or switch models; picking a model prompts for reasoning effort (or pass `<name> <effort>` in one shot; any non-numeric reply keeps the current effort) |
+| `/reasoning [level]` | List or switch reasoning effort (`auto`, `low`, `medium`, `high`, `xhigh`, `max`) by name, number, or natural language |
+| `/title <name>` or `/rename <name>` | Rename the active session (synced across OAR `session_index`, WeChat, and native agent state where supported) |
+| `/oar status` | Show current agent, model, reasoning effort, workspace, active session, and 24h usage |
+| `/usage` | Show 24-hour request and token usage for the current agent |
+| `/oar language [zh-CN\|en\|ko]` | View or switch WeChat reply language |
+| `/help` or `/oar` | Show all commands and shortcuts |
+| `停` / `stop` / `cancel` | Abort the currently running turn |
+
+**Natural-Language Shortcuts** (anchored to short messages so normal prompts are never swallowed):
+- **Switch / route agent:** `agy`, `codex`, `切换到 agy`, `换成 hermes 吧`, `switch to codex`, `让 codex 帮我查日志`
+- **Switch / list model:** `有哪些模型`, `模型切到 opus`, `切换模型 gemini-4-neon`, `use model gpt-5`
+- **Reasoning effort:** `当前推理强度`, `推理强度调高`, `推理强度设为 medium`, `把推理改成默认`, `reasoning high`
+- **Status / usage / sessions:** `当前状态`, `你现在什么模型`, `status`, `今天用了多少`, `有哪些会话`, `开个新会话`, `帮助`
+- **Numeric quick-pick:** After `/agent`, `/sessions`, `/model`, or `/reasoning`, reply with a bare number (`1`, `2`, `3`…) to select.
+
+OAR remembers the active session separately per agent when you switch back and forth, and model/reasoning changes use **last-writer-wins** sync between OAR/WeChat and native agent state. All slash commands work directly without entering `/oar` mode first, and long-running turns automatically keep the WeChat typing indicator alive.
+
+**Bidirectional Attachments:**
+- **Incoming (WeChat → Agent):** Images, audio, video, documents (`.pdf`, `.docx`, `.xlsx`, etc.), and archives (`.zip`, etc.) are downloaded and AES-128-ECB decrypted into `<dataDir>/wechat-inbox/` with their local paths passed directly to the agent.
+- **Outgoing (Agent → WeChat):** Agents can send any local file via `MEDIA:/abs/path` (or `FILE:` / `ATTACHMENT:`), local Markdown links/images (`![img](/path/to/chart.png)`, `[bundle.zip](file:///path/to/bundle.zip)`), or inline `data:<mime>;base64,...` URIs — OAR encrypts and uploads them as native WeChat image, video, or file messages.
+
+Agent-native slash commands (such as Hermes `/status`, Codex `/status`, Claude Code `/compact` · `/context` · `/usage`, and OpenClaw `/status`) pass through directly to the active WeChat session. For agents without a native `/status` command, natural-language status queries fall back to `/oar status`.
 
 ## 🔄 How a Request Flows
 
@@ -123,6 +173,13 @@ Request inbound → Protocol detect → Model select → Protocol convert → Up
 | **Projects** | `oar project create` | Create a project |
 | | `oar project add-agent` | Bind agent to project |
 | | `oar open` | Launch agent in project context |
+| **Memory** | `oar memory list` | List memories (filter by type/scope/agent/tag/q) |
+| | `oar memory get <id>` | View full memory entry |
+| | `oar memory visible --agent` | Agent-visible memories (ACL-evaluated) |
+| | `oar memory inject --agent` | Render shared context for injection |
+| | `oar memory distill [--cross]` | Trigger first/cross distillation |
+| **Blackboard** | `oar blackboard list` | Public shared memory feed |
+| | `oar blackboard post` | Post a fact to the team blackboard |
 | **Settings** | `oar settings list / set` | View/change settings |
 | | `oar update check / apply` | Self-update |
 
@@ -138,7 +195,7 @@ oar                          Single binary, multiple modes
 
 Core (TypeScript → Bun compile):
 ├── proxy/                   Request proxying + protocol conversion
-├── server/                  Express HTTP server + admin API
+├── server/                  HTTP server + admin API
 ├── config-manager/          Generate agent connection configs
 ├── service/                 Service management + auto-updater
 ├── db/                      SQLite config store

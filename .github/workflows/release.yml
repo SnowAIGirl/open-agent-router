@@ -117,17 +117,23 @@ jobs:
           PUBLIC_GITHUB_REPO: ${{ github.repository }}
         run: node .github/workflows/publish-release.mjs
 
-      # ── 上传 update 包到 Artifacts（供 upload-r2 job 使用） ──
+      # ── 上传构建产物到 Artifacts（供 upload-r2 job 使用） ──
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: update-${{ matrix.arch-label }}
-          path: release/*.tar.gz
+          path: |
+            release/*.tar.gz
+            release/*.zip
+            src-tauri/target/release/bundle/dmg/*.dmg
+            src-tauri/target/release/bundle/msi/*.msi
+            src-tauri/target/release/bundle/deb/*.deb
+            src-tauri/target/release/bundle/rpm/*.rpm
           if-no-files-found: ignore
 
   upload-r2:
     needs: build
-    if: always() && !cancelled()
+    if: success()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -153,7 +159,8 @@ jobs:
           fi
 
           uploaded=0
-          for f in *.tar.gz *.zip; do
+          failed=0
+          for f in *.tar.gz *.zip *.dmg *.msi *.deb *.rpm; do
             [ ! -f "$f" ] && continue
             key="releases/${TAG}/${f}"
             echo "Uploading ${f} → ${key}..."
@@ -163,9 +170,15 @@ jobs:
               uploaded=$((uploaded + 1))
             else
               echo "  ✗ ${f}: ${resp}"
+              failed=$((failed + 1))
             fi
           done
-          echo "Uploaded ${uploaded} assets to R2"
+          echo "Uploaded ${uploaded} assets to R2 (failed: ${failed})"
+
+          if [ "$uploaded" -eq 0 ] || [ "$failed" -gt 0 ]; then
+            echo "R2 upload incomplete, skipping latest.json"
+            exit 1
+          fi
 
           # latest.json
           echo "{\"latestVersion\":\"${VER}\",\"releaseNotes\":\"Release ${TAG}\"}" > /tmp/latest.json
@@ -175,4 +188,5 @@ jobs:
             echo "  ✓ latest.json"
           else
             echo "  ✗ latest.json: ${resp}"
+            exit 1
           fi

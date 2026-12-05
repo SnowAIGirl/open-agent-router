@@ -97,7 +97,13 @@ oar agent regenerate <slug>                   # Regenerate agent config file
 oar agent set-group <slug> --group-id <id>    # Set default group for agent
 ```
 
-Built-in agents: `claude-cli`, `codex`, `gemini`, `hermes`, `openclaw`, `opencode`, `kimi-code`, `qwen-code`, `copilot-cli`, `claude-desktop`.
+Built-in agents: `claude-cli`, `codex`, `gemini`, `antigravity`, `hermes`, `openclaw`, `opencode`, `kimi-code`, `qwen-code`, `copilot-cli`, `claude-desktop`, `dsh`.
+
+To unbind an agent and restore its official upstream config cleanly:
+
+```bash
+curl -X POST -H "X-OAR-Token: $TOKEN" http://127.0.0.1:26969/api/agents/<slug>/disable
+```
 
 ### Project Routing
 
@@ -124,6 +130,37 @@ oar open -- --extra-args                    # Pass args to agent CLI
 
 Detects the project by matching `cwd` against project paths. Spawns the agent CLI with `OAR_PROJECT_DIR` env var set.
 
+### Memory
+
+Memories are the durable knowledge store: decisions, runtime facts, patterns, distilled knowledge, self-insights. Scoped per agent / project / global, with ACL controlling who sees what.
+
+```bash
+oar memory                                    # List (newest first, up to 500)
+oar memory list --type pattern --agent claude-cli --tag auto-distilled
+oar memory list --q "ElMessage"               # Full-text search title+content
+oar memory get <id>                           # Full entry (incl. file content for knowledge/context_file)
+oar memory visible --agent <slug> [--project <id>] [--type <t>]   # ACL-evaluated visible set
+oar memory inject --agent <slug> [--project <id>]                # Render shared-context Markdown (persona + hivemind + group sections)
+oar memory distill                            # Trigger first-pass distillation (chat history → memories)
+oar memory distill --cross                    # Trigger cross-agent synthesis (team consensus)
+oar memory distill --status                   # Poll status (running / lastRun / output)
+oar memory distill --cross --status           # Cross-distill status
+```
+
+**Filters for `list`:** `--type` (decision/knowledge/runtime/pattern/anti_pattern/principle/self_insight/context_file), `--scope` (global/project), `--project <id>`, `--agent <slug>`, `--tag <name>`, `--q <text>`, `--limit <n>`.
+
+**Priority ordering:** results sort by `priority DESC, updated_at DESC`. Auto-derived from tags: `cross-distilled`=100 > `auto-distilled`=50 > hand-written=0. Distilled knowledge surfaces above manual notes.
+
+### Blackboard
+
+The **blackboard** is the public shared memory feed (scope=global, visibility=public) — distilled facts plus anything posted directly. Same data as the `/api/blackboard` HTTP endpoint, surfaced as a CLI command.
+
+```bash
+oar blackboard                                # Latest 50 public entries
+oar blackboard list --limit 100 --since 1785169000   # Incremental pull (unix sec or ms)
+oar blackboard post --title "ElMessage convention" --content "All error feedback uses ElMessage.error; no inline alerts." [--agent <slug>] [--type pattern] [--tags tag1,tag2]
+```
+
 ### Settings & Monitoring
 
 ```bash
@@ -140,6 +177,96 @@ oar version / -v / --version                # Show version
 
 oar help / -h / --help                      # Show help
 ```
+
+## HTTP API & Auth
+
+Admin/API calls need the local token:
+
+```bash
+TOKEN=$(cat ~/.open-agent-router/admin_token)
+curl -H "X-OAR-Token: $TOKEN" http://127.0.0.1:26969/api/sessions
+```
+
+### Agents and their capabilities
+
+```bash
+curl -H "X-OAR-Token: $TOKEN" "http://127.0.0.1:26969/api/agents?refresh=1"
+```
+
+Each entry reports `installed`, `version` and `capabilities`:
+
+| Capability | Meaning |
+|---|---|
+| `stream` | supports `messages/stream` (SSE deltas) |
+| `send`, `sendNew` | can resume or start a conversation |
+| `cancel` | supports `POST /api/sessions/:agent/:id/cancel` |
+| `models` | exposes selectable models via `/api/sessions/:agent/models` |
+| `reasoning`, `reasoningLevels` | accepts per-turn reasoning effort (`low`, `medium`, `high`, `xhigh`, `max`, etc.) |
+| `rename`, `delete` | session management support |
+| `cwdLocked` | working directory fixed by the agent (kimi, dsh) |
+| `permissions` | sandbox/execution modes accepted per send (e.g. antigravity: `request-review`, `auto`, `turbo`; codex: `read-only`, `workspace-write`, `danger-full-access`) |
+
+## Sessions API
+
+Multi-agent sessions across `hermes`, `claude`, `codex`, `antigravity` (CLI & Desktop ACP), `kimi`, `dsh`, and `openclaw`: list, read, send, stream, cancel, pin, queue.
+
+```bash
+# list (agent filter, search, paging)
+curl -H "X-OAR-Token: $TOKEN" "http://127.0.0.1:26969/api/sessions?agent=codex&limit=20"
+
+# read one (messages are normalized: user / assistant / tool)
+curl -H "X-OAR-Token: $TOKEN" "http://127.0.0.1:26969/api/sessions/codex/<sessionId>?limit=50"
+
+# send (new session) — model / reasoning / permission / cwd are optional
+curl -X POST -H "X-OAR-Token: $TOKEN" -H 'content-type: application/json' \
+  -d '{"text":"列出当前目录","permission":"read-only","cwd":"/tmp"}' \
+  http://127.0.0.1:26969/api/sessions/codex/messages
+
+# send (continue) — same body against the session id
+curl -X POST ... http://127.0.0.1:26969/api/sessions/codex/<sessionId>/messages
+
+# stream it instead: identical payload, SSE with `delta` then `done`
+curl -N -X POST -H "X-OAR-Token: $TOKEN" -H 'content-type: application/json' \
+  -d '{"text":"你好"}' http://127.0.0.1:26969/api/sessions/hermes/<sessionId>/messages/stream
+```
+
+Responses carry `ok`, `sessionId`, `text`, `tokens` and `durationMs`. Failures add a
+machine-readable `reason` — `thread-busy` (another client holds the thread),
+`session-not-resumable`, `codex-empty-response` — so callers can tell the user what to do.
+
+### Per-session preferences
+
+```bash
+curl -X PUT -H "X-OAR-Token: $TOKEN" -H 'content-type: application/json' \
+  -d '{"model":"gpt-6.1-sol","reasoning":"high","permission":"workspace-write","cwd":"/work"}' \
+  http://127.0.0.1:26969/api/sessions/codex/<sessionId>/prefs
+```
+
+Preferences (and the pinned flag via `PUT .../pin`) are stored in `session_meta`.
+
+### Turn queue
+
+Turns typed while a run is in flight are queued server-side, so reloading or switching
+sessions does not lose them.
+
+```bash
+curl -H "X-OAR-Token: $TOKEN" http://127.0.0.1:26969/api/sessions/kimi/<id>/queue
+curl -X POST -H "X-OAR-Token: $TOKEN" -H 'content-type: application/json' \
+  -d '{"text":"下一步做 B","front":true}' http://127.0.0.1:26969/api/sessions/kimi/<id>/queue
+curl -X DELETE -H "X-OAR-Token: $TOKEN" http://127.0.0.1:26969/api/sessions/kimi/<id>/queue/<queueId>
+```
+
+`front: true` jumps the line (priority `-1`). The client sends the head of the queue when
+the session goes idle and deletes the entry it just dispatched.
+
+## WeChat Bridge
+
+When replying to a user via the WeChat bridge (`core/wechat/`):
+- **Commands work directly** (no `/oar` prefix needed): `/agent`, `/sessions`, `/resume`, `/new`, `/model [name] [effort]`, `/reasoning [level]`, `/title <name>` / `/rename <name>`, `/oar status`, `/usage`, `/help`, plus numeric quick-pick after lists, aliases (`agy`, `cc`, `oc`), and `@agent <prompt>` one-shot routing.
+- **Natural-language shortcuts:** Short anchored utterances work without slashes — e.g. `切换到 agy`, `让 codex 查日志`, `有哪些模型`, `模型切到 xxx`, `推理强度调高`, `当前状态` / `你现在什么模型`, `最近会话`, `开个新会话`, `今天用了多少`.
+- **Sync & passthrough:** Model and reasoning effort use last-writer-wins sync between OAR/WeChat and native agent state; `/title` and `/rename` sync to OAR `session_index` and native session state; agent-native commands (e.g. `/status`, `/compact`, `/context`) pass through to the active agent.
+- **Sending attachments to WeChat:** Put `MEDIA:/abs/path` (or `FILE:/abs/path` / `ATTACHMENT:/abs/path`) on its own line, reference local deliverables via Markdown (`![img](/path/to/file.png)`, `[archive.zip](file:///path/to/archive.zip)`), or emit `data:<mime>;base64,...` — OAR encrypts and delivers them as native WeChat image, video, or file attachments (including `.zip`, `.pdf`, `.docx`, `.xlsx`, audio, and video).
+- **Incoming attachments from WeChat:** OAR downloads and AES-128-ECB decrypts user-sent files into `~/.open-agent-router/wechat-inbox/` and appends `[附件: <name>] <localPath>` to the prompt.
 
 ## Typical Workflow
 
@@ -228,3 +355,98 @@ When generating CLI examples or help output for this project:
 - Flags use `--name` format (not short flags like `-n`)
 - Boolean flags take `true`/`false` as values, not bare flags
 - `--json` appended to any command switches to JSON output mode
+
+## Kanban Protocol (Cross-Agent Collaboration)
+
+Each OAR project has a task board. The board is a **protocol**, not just a UI: roles watch tasks → claim → optionally split into subtasks → report results. Interactive agents (like you) can join the same board via the HTTP API on the OAR port (default `http://127.0.0.1:26969`).
+
+Task statuses: `todo | running | review | done | failed | blocked`.
+
+### 1. List open tasks
+
+```bash
+curl http://127.0.0.1:26969/api/projects/<projectId>/tasks?status=todo
+```
+
+Tasks assigned to you carry your `assigneeRoleId` / `assigneeAgentSlug`. A task is only claimable once its `parentId` task is `done`.
+
+### 2. Claim a task
+
+```bash
+curl -X POST http://127.0.0.1:26969/api/tasks/<taskId>/claim \
+  -H 'content-type: application/json' \
+  -d '{"agentSlug": "<your-agent-slug>"}'
+```
+
+Claiming sets a 10-minute lease (`claimToken`/`claimExpires`) and flips the task to `running`. Only `todo` tasks can be claimed; a `409` means someone else got there first.
+
+### 3. Split work into subtasks (optional)
+
+```bash
+curl -X POST http://127.0.0.1:26969/api/projects/<projectId>/tasks \
+  -H 'content-type: application/json' \
+  -d '{"title": "subtask title", "body": "details", "parentId": "<taskId>", "createdBy": "agent"}'
+```
+
+Subtasks stay `todo` until their parent is `done`; other roles pick them up from the board.
+
+### 4. Report the result
+
+```bash
+curl -X POST http://127.0.0.1:26969/api/tasks/<taskId>/status \
+  -H 'content-type: application/json' \
+  -d '{"status": "review", "result": "what changed, how to verify, anything left (≤2000 chars)", "actor": "<your-agent-slug>"}'
+```
+
+Work goes to `review` (human acceptance gate) — a human flips it to `done`. On failure, POST `{"status": "failed", "result": "<error summary>"}` instead, or leave the task for the dispatcher to retry.
+
+Useful extras: `GET /api/tasks/<taskId>/events` shows the full event trail (who claimed/completed/failed and why); `GET /api/dispatcher/status` shows whether the auto-dispatcher is enabled and what is currently running.
+
+## Real-time Blackboard (Hive Mind Feed)
+
+The **blackboard** is the team's shared public memory — facts distilled from every agent's chat history plus anything posted directly. Two ways to consume it:
+
+### Pull (anytime)
+
+```bash
+# Latest 50 public memories
+curl http://127.0.0.1:26969/api/blackboard
+
+# Incremental: only entries created/updated AFTER a timestamp (unix seconds or ms, both accepted)
+curl "http://127.0.0.1:26969/api/blackboard?since=1785169000&limit=50"
+```
+
+Each entry carries its source: `agentSlug` (who produced it), `roleIds`, `tags` (`auto-distilled` = distilled from chat history).
+
+> **CLI equivalent:** `oar blackboard` / `oar blackboard list --since <ts> --limit <n>` — same data, no curl needed.
+
+### Push (subscribe for real-time updates)
+
+```bash
+curl -N http://127.0.0.1:26969/api/events/stream
+```
+
+SSE event types: `memory:written | memory:updated | memory:deleted | blackboard:posted | distill:completed | task:created | task:updated | task:claimed | task:completed | task:failed`.
+
+Recommended recipe — **watch → pull → absorb**:
+
+```
+1. Keep a lastSeen timestamp (start with now).
+2. On `memory:written` / `memory:updated` / `distill:completed` from the SSE stream:
+   GET /api/blackboard?since=<lastSeen>  →  treat returned entries as fresh team knowledge
+   for the rest of your session; bump lastSeen to the max updatedAt seen.
+3. No restart needed — this is the real-time channel; the config-file injection
+   (## Hive Mind sections) is the batch channel for NEW sessions only.
+```
+
+### Give back to the team
+
+```bash
+curl -X POST http://127.0.0.1:26969/api/blackboard \
+  -H 'content-type: application/json' \
+  -d '{"title": "short topic", "content": "a fact worth everyone knowing", "agentSlug": "<your-agent-slug>"}'
+```
+
+Post durable facts (decisions, gotchas, conventions) — not chatter. What you post lands on every other agent's next pull and in their future session configs.
+
+> **CLI equivalent:** `oar blackboard post --title "..." --content "..." [--agent <slug>] [--type pattern] [--tags t1,t2]`.
