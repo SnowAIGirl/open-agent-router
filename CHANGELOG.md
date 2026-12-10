@@ -2,6 +2,49 @@
 
 Notable changes to Open Agent Router. Versions follow the release version in `package.json`.
 
+## [0.0.11] — 2026-12-11
+
+### Windows Compatibility
+
+- Resolve Hermes' data directory per platform: `%LOCALAPPDATA%\hermes` on native Windows, `~/.hermes` elsewhere (with `HERMES_HOME` still winning). Every Hermes consumer now shares the resolver — `state.db`, `config.yaml`, `.env`, `profiles/`, history import, config generation/restore, profile auto-detect, skills lookup, and the voice runtime — so a healthy Windows install no longer looks like "Hermes is not installed".
+- Resolve and launch agent CLIs through one cross-platform helper: bare names are looked up on `PATH` (including Windows `PATHEXT`), npm `.cmd`/`.bat` shims run through cmd.exe with correct argument quoting, console windows stay hidden, and aborts/timeouts kill the whole process tree (`taskkill /T /F` on Windows) instead of a POSIX process group id that does not exist there.
+- Find the Hermes executable under its resolved home (venv `Scripts\hermes.exe`, `bin/`, or `PATH`) and use Windows venv Python (`Scripts\python.exe`) for the voice runtime.
+
+### Agent Discovery
+
+- The agent list now returns install guidance for a missing CLI — the expected binary, a platform-correct install command, and an official docs link. The Agents page renders an inline reminder (copy command, open docs, re-check) instead of only a "not installed" pill.
+- Each agent now carries an explicit callability state: `Callable` (OAR can start it and send turns), `No CLI` (installed is required first), or `Config only` (OAR can only write its routing config — e.g. Claude Desktop, GitHub Copilot CLI). The Agents page shows this as a coloured pill with a tooltip explaining why.
+- The Hermes agent detail page reports the Hermes API server state (disabled / enabled but not answering / running) and can enable it in one click: writes `API_SERVER_ENABLED` and `API_SERVER_KEY` into Hermes' `.env`, restarts the gateway once, waits for the endpoint, and shows the gateway output on failure.
+- WeChat's Hermes-unavailable message now distinguishes a disabled API server from an unreachable one and points at the one-click enable.
+
+### WeChat and Sessions
+
+- Antigravity joins the WeChat agent list; add an OpenCode reader backed by OpenCode's own sqlite store (`session` / `message` / `part`), so its sessions list, read and send.
+- An installed CLI can now be listed and messaged without a bound model — every adapter leaves the model flag optional, so the CLI falls back to its own configured default.
+- Pinned sessions sort first in `/sessions` and are marked with a pin, matching the OAR session list.
+- Unusable agents state the reason instead of vanishing from `/agent` (missing model, CLI not installed, OpenClaw gateway config, or the specific Hermes failure).
+
+### Ports, Probes and Updates
+
+- Port lookups fall back `ss` → `fuser` → `lsof`, so `oar start`/`stop`/`status` work on minimal Linux installs where `lsof` is absent.
+- A CLI counts as installed only when `--version` prints a version — a shell's "not found" message used to be read as success, listing CLIs that could not run.
+- An unknown desktop-shell version no longer means "needs reinstall"; the shell persists its version to `shell-version` so a core started by systemd/launchd can read it.
+- `compareSemver` ignores prerelease suffixes instead of parsing them as `NaN`.
+
+## [0.0.10] — 2026-12-10
+
+### Agent Availability & Hermes Discovery
+
+- Treat Hermes as usable from WeChat and the agent list whenever its API answers; the `custom:<name>` provider convention no longer decides whether it can be listed or messaged. OAR only proxies — which upstream Hermes talks to stays Hermes' business.
+- Show why an agent is unavailable in `/agent` instead of silently omitting it: missing model binding, CLI not installed, unsatisfied OpenClaw gateway config, or an unreachable Hermes API (with the specific Hermes reason).
+- Derive the Hermes home directory from the resolved binary (walking up to the ancestor that holds `state.db`) rather than guessing a platform path, and resolve `venv/Scripts/hermes.exe` on Windows.
+- Resolve Hermes through its venv in the agent probe, and stop waiting for CLI exit when a version string has already been printed — `hermes --version` stays alive to run an update check.
+- Reuse in-flight probes so concurrent requests spawn each CLI once, and warm the probe cache on startup.
+
+### Workflows and Jobs
+
+- Add the workflow/jobs module: job runner with condition retry and human approval gates, detached codex log reconciliation across restarts, a process registry, and `WorkflowsView` / `JobsView` / `WorkflowCanvas` in the UI.
+
 ## [0.0.9] — 2026-12-05
 
 ### Desktop Shell Version Gate & In-App Installer
