@@ -74,6 +74,7 @@ jobs:
 
       - run: npm ci
       - run: npm --prefix ui ci
+      - run: npm --prefix ui-react ci
 
       - name: Build release artifacts
         run: npm run build:release

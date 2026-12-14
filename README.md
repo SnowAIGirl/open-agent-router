@@ -51,7 +51,9 @@
 - **Per-project Config, Once and Done** — Each project gets its own route. Configure once, switch groups or models from the UI without touching config files.
 - **Group Auto-routing + Rate-limit Retry** — Model groups with weighted rotation, 429 cooldown, and automatic failover. When one model hits quota, OAR retries the next.
 - **Mixed-provider Auto-switching** — Mix DeepSeek, OpenAI, Anthropic, and more in one group. When a provider fails, OAR auto-rotates — no manual intervention.
-- **Model Alias / Ignore Client Names** — Agents send whatever model name they want. OAR maps it to the real upstream model via alias tables.
+- **Automatic Model Mapping** — Agents send whatever model name they want; OAR automatically maps and routes requests across group models without manual alias tables.
+- **OAR MCP Collaboration (`oar mcp`)** — Built-in MCP server (stdio & HTTP) enabling agents to discover and invoke other OAR-managed agents for cross-agent workflows.
+- **Global Work Modes & Server Auth** — Switch cleanly between `local`, `remote_config`, and `remote_full` modes with loop protection, or enable Server Mode with admin password and Proxy Key authentication.
 - **Keypool + Protocol Auto-adapt** — Multiple API keys per provider with weighted rotation. Anthropic ↔ OpenAI ↔ Responses ↔ Gemini — auto-detected and converted.
 - **Dashboard & Analytics** — Request counts, token usage, success rates — by model, project, agent, or account. Time-range aware with trend charts.
 - **Shared Memory + Auto-distillation** — Chat history is distilled into durable memories behind a quality gate; cross-agent second-pass synthesis builds team consensus. Priority-ranked injection at session start and request time.
@@ -182,6 +184,7 @@ Request inbound → Protocol detect → Model select → Protocol convert → Up
 | | `oar blackboard post` | Post a fact to the team blackboard |
 | **Settings** | `oar settings list / set` | View/change settings |
 | | `oar update check / apply` | Self-update |
+| **MCP** | `oar mcp` | Start OAR MCP server for cross-agent collaboration |
 
 > Append `--json` to any command for machine-readable output.
 
