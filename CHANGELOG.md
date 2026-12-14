@@ -2,6 +2,24 @@
 
 Notable changes to Open Agent Router. Versions follow the release version in `package.json`.
 
+## [0.0.12] — 2026-12-14
+
+### React Workbench & Native Projects
+
+- Introduce the new React Workbench (`/workbench`) with unified multi-agent session browsing, cascading model/reasoning selection, readable typography, and integrated management views.
+- Add automatic native project discovery across Claude Code, Codex, Antigravity (CLI & Desktop), Hermes, OpenCode, Kimi Code, DeepSeek Harness, and Claude Desktop (including Windows `%APPDATA%\Claude` and case-insensitive path matching).
+- Add an independent Logs view, a slide-over Console & Live Capture drawer, standalone capture window support, and one-click OAR update check / hot-update progress in System Settings.
+
+### Alias-Free Routing & OAR MCP
+
+- Remove manual model alias tables; OAR now performs automatic model mapping and exposes group models directly on `/v1/models` with seamless Claude Desktop compatibility.
+- Add built-in `oar mcp` server (stdio & HTTP) so agents can discover and collaborate with other OAR-managed agents.
+
+### Work Modes, Auth & Cross-Platform Fixes
+
+- Add three global work modes (`local`, `remote_config`, `remote_full`) with `X-OAR-Hop` loop prevention, plus web UI switching for Server Mode with admin password and Proxy Key authentication.
+- Fix Windows one-click CLI installs (PowerShell execution for Hermes, UTF-8 output decoding, install concurrency lock, and process-tree timeout cleanup) and fix production token injection in the React workbench build.
+
 ## [0.0.11] — 2026-12-11
 
 ### Windows Compatibility
