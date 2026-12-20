@@ -53,7 +53,7 @@
 - **Mixed-provider Auto-switching** — Mix DeepSeek, OpenAI, Anthropic, and more in one group. When a provider fails, OAR auto-rotates — no manual intervention.
 - **Automatic Model Mapping** — Agents send whatever model name they want; OAR automatically maps and routes requests across group models without manual alias tables.
 - **OAR MCP Collaboration (`oar mcp`)** — Built-in MCP server (stdio & HTTP) enabling agents to discover and invoke other OAR-managed agents for cross-agent workflows.
-- **Global Work Modes & Server Auth** — Switch cleanly between `local`, `remote_config`, and `remote_full` modes with loop protection, or enable Server Mode with admin password and Proxy Key authentication.
+- **IP Allowlist & Server Auth** — Trusted source ranges (`127.0.0.0/24`, `100.64.0.0/10`, `198.18.0.0/15`) need no credentials; any other source is denied and recorded by IP, and can be approved from the **访问控制** page. Non-trusted access signs in with an admin password; first run sets it, `oar passwd` resets it. No local/server mode switch.
 - **Keypool + Protocol Auto-adapt** — Multiple API keys per provider with weighted rotation. Anthropic ↔ OpenAI ↔ Responses ↔ Gemini — auto-detected and converted.
 - **Dashboard & Analytics** — Request counts, token usage, success rates — by model, project, agent, or account. Time-range aware with trend charts.
 - **Shared Memory + Auto-distillation** — Chat history is distilled into durable memories behind a quality gate; cross-agent second-pass synthesis builds team consensus. Priority-ranked injection at session start and request time.
@@ -187,6 +187,12 @@ Request inbound → Protocol detect → Model select → Protocol convert → Up
 | **MCP** | `oar mcp` | Start OAR MCP server for cross-agent collaboration |
 
 > Append `--json` to any command for machine-readable output.
+
+## Background Agent Runs
+
+Pass `"async": true` when posting a message to `/api/sessions/:agent/messages` or `/api/sessions/:agent/:id/messages`. OAR returns a `runId` that you can poll at `GET /api/runs/:runId` for progress and the result. If you already know the session ID, use `GET /api/sessions/:agent/:id/state` for its latest recorded run or `GET /api/sessions/:agent/:id/runtime` for its currently observed activity.
+
+Agents connected to OAR MCP can call `oar_run_session` with `async: true` and then check the result with `oar_get_run`. Include `sessionId` to continue an existing session. [OAR skill](skills/oar.md#async-turns-and-status)
 
 ## 🏗️ Architecture
 

@@ -2,6 +2,90 @@
 
 Notable changes to Open Agent Router. Versions follow the release version in `package.json`.
 
+## [0.0.18] — 2026-12-21
+
+### Session Approvals & Permissions
+
+- Add live run approval handling across adapters, session runtime, SSE stream (`approvals`), and `POST /api/runs/:runId/approvals/:requestId`, plus the `oar_answer_approval` MCP tool (`once` / `deny`) and `POST /api/runs/:runId/stop`.
+- Add global and per-agent default permissions for new OAR-created sessions (`newSessionPermission` in Settings and Agent configuration), reflected in both the React workbench and Vue UI.
+
+### Workbench, Adapters & Fixes
+
+- Add a bottom `StatusBar` in the React workbench showing live OAR service status with quick navigation to maintenance settings.
+- Improve Codex `turn.failed` / `error` message extraction and completion status, refine Claude / Hermes / OpenClaw adapters and transcript/control handling, and add unit tests for Claude, Codex, Hermes, OpenClaw, and async session runs.
+
+## [0.0.17] — 2026-12-19
+
+### Background Agent Runs
+
+- Start or resume sessions in the background with `async: true`. Poll `/api/runs/:runId` for output and results, inspect the latest recorded run with `/api/sessions/:agent/:id/state`, or stop an active run when its adapter supports cancellation.
+- Add background execution to MCP `oar_run_session` and introduce `oar_get_run`. Document both in the OAR skill.
+- Reset idle timers when supported adapters report activity. Accepted background runs continue after a client disconnect, subject to adapter and upstream limits.
+
+### Session Workbench
+
+- Stream session and sidebar status updates to both the React workbench and the classic Vue UI. Observe local Codex and DeepSeek Harness activity from their session logs.
+- Add expandable activity summaries, tool output, and per-edit Diff previews. Add queue editing and preserve status and caller filters across refreshes and browser navigation.
+- Add grouping and sorting controls to the React sidebar. Improve user message bubbles and running indicators in both themes.
+- Route Hermes CLI-owned history through the CLI when resuming, including sessions relabelled `local`. Filter DeepSeek Harness context checkpoints from the conversation.
+
+## [0.0.16] — 2026-12-18
+
+### Fix remote UI IPC (0.0.15 regression)
+
+- The 0.0.15 shell loads the UI from `http://127.0.0.1:26969`, which Tauri treats as a remote origin. Tauri v2 denies app commands to remote pages unless an app-manifest permission exists, so `get_admin_token` was rejected and every API request failed ("登录失败。").
+- Declare the shell's commands in `build.rs` (`tauri_build::AppManifest`) and grant them in the default capability (`allow-get-admin-token`, `allow-get-keep-dock`, `allow-set-keep-dock`, `allow-quit-app`, `allow-start-service`).
+- The Vue API client now continues without an admin token when the Tauri invoke fails instead of aborting every request.
+- Login page shows string rejections as-is; the password-length hint now says 8 characters.
+- `minShellVersion` is 0.0.16 (the 0.0.15 shell is affected by this regression).
+- Dev mode: `InitGate` only redirects to the service UI in production builds, so `npx tauri dev` stays on Vite (26970) instead of landing on the API port and getting `Cannot GET`.
+
+## [0.0.15] — 2026-12-18
+
+### Desktop shell loads the data-dir UI
+
+- The Tauri shell now navigates its main window to `http://127.0.0.1:26969/` once the local service is healthy instead of staying on the UI embedded in the app bundle. Hot updates to `~/.open-agent-router/ui-dist` now show up in the desktop window after a reload/restart (a new shell build is still required to adopt this).
+- Allow Tauri capabilities for the `http://127.0.0.1:26969/*` origin so the server-served UI keeps tray/window/IPC behaviour.
+- `InitGate` redirects the embedded bootstrap page to the service UI after the health check, covering slow starts and the retry path.
+
+### Fixes
+
+- Remove `sessionStorage` from the auth gate and login view (restricted in some webviews). The login page now emits an `authenticated` event instead of relying on a storage flag, fixing the dead "已完成认证 / 进入应用" card.
+
+## [0.0.14] — 2026-12-18
+
+### Listen on 0.0.0.0 by default
+
+- `oar start` now binds all interfaces (`OAR_HOST` still overrides) instead of `127.0.0.1`; the `--server` flag is gone. Reachability is governed by the IP allowlist and login, not a mode switch.
+- Help text and module comments updated to match.
+
+### Fixes
+
+- Login flow: when the outer auth gate failed its first status check (e.g. during a service restart) and the login page later found the peer was already trusted, it stopped on a dead "已完成认证" card. It now retries once automatically and offers an "进入应用" button.
+
+## [0.0.13] — 2026-12-18
+
+### Access Control Rework
+
+- Replace the local/server mode switch with per-request trust: source ranges in the allowlist (`127.0.0.0/24`, `100.64.0.0/10`, `198.18.0.0/15`) need no credentials; every other source is denied and recorded by socket IP, then approved or blocked from the new **访问控制** page (Vue and React).
+- Remove `deploymentMode`, `/auth/mode`, `isEnvServerMode`, and the local-mode admin branch; `OAR_HOST` alone decides the listen address.
+- Remove the Proxy Keys subsystem entirely (`/proxy-keys`, `oar-sk-*`, the admin UI card). The `/v1/*` and `/agent/*` surfaces now accept the allowlist, a login cookie, or the admin token.
+- Remove the remote OAR work-mode (remote config / remote-full forwarding, the remotes API and UI). `0.0.0.0` plus the allowlist covers remote access; the forwarding layer is gone.
+
+### Passwords and Sign-in
+
+- First run must set an admin password before the app renders — even from an allowlisted address — and `/auth/setup` is refused unless the caller is allowlisted (prevents an external peer claiming the instance).
+- Reject weak passwords on setup, password change and `oar passwd` (< 8 chars, common words, repeated characters, all digits). No mandatory character classes.
+- Rate-limit failed logins: 5 attempts per socket IP then a 5-minute cooldown (429 with `retryAfterSeconds`).
+- Read the password hash from the database on every check, so `oar passwd` or a manual delete takes effect without restarting.
+- Add a browser login/setup page (Vue `LoginView` and the existing React `LoginGate`), plus the "forgot password → `oar passwd`" hint.
+- Document access control and the new password rules in `skills/oar.md`.
+
+### Fixes
+
+- Fix the React workbench blank screen caused by the TopBar work-mode badge referencing a removed value.
+- Drop unused work-mode state, proxy key state and obsolete `/auth/status` fields from the React client.
+
 ## [0.0.12] — 2026-12-14
 
 ### React Workbench & Native Projects
