@@ -2,6 +2,14 @@
 
 Notable changes to Open Agent Router. Versions follow the release version in `package.json`.
 
+## [0.0.20] — 2026-12-23
+
+### External Agent Discovery & Defaults API
+
+- Add `GET /api/sessions/agents/:agent` (supporting aliases such as `claude-cli`, `kimi-code`, `agy`, `deepseek-harness`) to query an agent's selectable `models`, `reasoningLevels`, `permissions`, working directories (`cwds`, `defaultCwd`), and active new-session defaults (`defaultModel`, `defaultReasoning`, `defaultPermission`) in one call.
+- Implement `defaults()` across `codex`, `claude`, `hermes`, `kimi`, `dsh`, and `antigravity` adapters to read each agent's configured default model and reasoning effort.
+- Expose `defaultModel`, `defaultReasoning`, `reasoningLevels`, `permissions`, `cwds`, and `defaultCwd` consistently across `GET /api/sessions/agents`, `GET /api/agents`, and the `oar_list_agents` MCP tool (with optional `agent` filter).
+
 ## [0.0.19] — 2026-12-23
 
 ### Visual Workflow Designer
