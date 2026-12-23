@@ -2,6 +2,23 @@
 
 Notable changes to Open Agent Router. Versions follow the release version in `package.json`.
 
+## [0.0.19] — 2026-12-23
+
+### Visual Workflow Designer
+
+- Replace the read-only workflow view in the React workbench with a full interactive DAG designer: add `agent`, `script`, `http`, `condition`, and `human` nodes, drag nodes freely, pan/zoom the canvas (`40%–180%`), auto-layout with smart back-edge routing, edit node properties & template variables, toggle YAML source mode, create from templates, and manage public webhook share links.
+
+### Session Workbench & Attachments
+
+- Add click-to-open, inline local image previews, and a right-click context menu (`Open`, `Reveal in Folder`, `Preview`, `Download`, `Copy Path`) for agent-returned file links and attachments (`POST /api/sessions/files/open` and `GET /api/sessions/files/raw`, including percent-decoded paths).
+- Show per-file diffs inline directly beneath each edited file row in session activities, add a floating jump-to-bottom button, inline queue editing, dynamic approval cards, auto-resizing composer, and require explicit reasoning-effort selection when picking a reasoning-capable model.
+- Persist new-session `model`, `reasoning`, `cwd`, `permission`, and `projectId` reliably on stream completion and migrate draft preferences immediately upon session creation.
+
+### Performance & Admin
+
+- Eliminate double transcript reads on `?tail=50` across `codex`, `claude`, `dsh`, and `antigravity`, skip duplicate SSE initial-snapshot refreshes, and enable stale-while-revalidate (SWR) caching for Antigravity transcripts.
+- Add full group settings (`retryOnFailure`, `crossModelRetry`, `maxRetries`, `modelCooldownSeconds`, rename, per-model weight/priority, and per-model recover), inline account editing, and manual model creation in System Settings.
+
 ## [0.0.18] — 2026-12-21
 
 ### Session Approvals & Permissions
