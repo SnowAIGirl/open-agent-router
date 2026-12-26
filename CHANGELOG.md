@@ -2,6 +2,18 @@
 
 Notable changes to Open Agent Router. Versions follow the release version in `package.json`.
 
+## [0.0.21] — 2026-12-27
+
+### Session Tokens, Antigravity Live Status & Interactive Questions
+
+- **Per-Session Token Usage**: Populate `meta.tokens` (and per-message `tokens` where available) across `codex`, `claude`, and `antigravity` adapters, and display session token totals in the React workbench header.
+- **Antigravity Real-Time Status**: Detect and watch active native Antigravity turns (`antigravity-local` via `transcript.jsonl` and `.db-wal`) in `sessionRuntime` / SSE, and emit live `onActivity` updates for `agy` CLI `step_update` events.
+- **Interactive Approvals & Questions (`waiting_for_input`)**:
+  - Unify `waiting_for_approval` (with explicit `options`) and add `waiting_for_input` across `sessionRuntime`, `/api/runs/:runId`, `/api/sessions/:agent/:id/state`, SSE, and the `oar_answer_question` MCP tool (`POST /api/runs/:runId/questions/:requestId`).
+  - Support bidirectional `AskUserQuestion` & tool permissions in Claude Code via `--input-format stream-json --permission-prompt-tool stdio`.
+  - Render interactive option-selection and custom-answer cards in both the React workbench and legacy Vue UI.
+- **Hermes Gateway & Permission Persistence**: Relax Hermes Gateway probe timeout from `1_500ms` to `5_000ms`, return `hermes-gateway-unavailable` when Gateway is unreachable on non-CLI sessions, and persist `permission` consistently to `session_meta` across new and resumed turns.
+
 ## [0.0.20] — 2026-12-23
 
 ### External Agent Discovery & Defaults API
