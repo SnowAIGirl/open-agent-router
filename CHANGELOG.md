@@ -2,6 +2,14 @@
 
 Notable changes to Open Agent Router. Versions follow the release version in `package.json`.
 
+## [0.0.22] — 2026-12-27
+
+### Antigravity Enterprise Gateway & Built-In Model Catalog
+
+- **Antigravity Enterprise Gateway (`~/.gemini/config/config.json`)**: Switch `antigravity` configuration generation to native `gateway` + `models` (`defaultModelId` / `modelId`) with `--gemini_dir` project/role isolation, clean restore on disable, and `/v1beta/models` proxy discovery support.
+- **Third-Party Reasoning Effort (`@effort-*`)**: Automatically expand reasoning-capable models in Antigravity `models.list` into `@effort-<level>` variants and strip the suffix while injecting `reasoning_effort` in the OAR proxy.
+- **Official Model Catalog & Per-Model Overrides**: Bundle `assets/models.json` with vendor, lifecycle status (`active` / `deprecated` / `retired`), supported `protocols`, `contextWindow`, `maxOutputTokens`, `supportsImages`, `supportsThinking`, and `reasoningLevels`, add periodic background sync (`GET /api/model-catalog`, `POST /api/model-catalog/sync`), and expose capability metadata + SQLite overrides on `models`.
+
 ## [0.0.21] — 2026-12-27
 
 ### Session Tokens, Antigravity Live Status & Interactive Questions
