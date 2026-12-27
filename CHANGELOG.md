@@ -2,6 +2,29 @@
 
 Notable changes to Open Agent Router. Versions follow the release version in `package.json`.
 
+## [1.0.0] — 2026-12-28
+
+### Next-Gen Workbench, 3-Source Model Catalog & Cross-Platform Hardening
+
+- **Next-Gen React Workbench (`⌘K` & Bento Command Center)**:
+  - Add global `⌘K` / `Ctrl+K` **Command Palette** (`CommandPalette.tsx`) for instant fuzzy navigation across sessions, projects, admin sections, and quick actions.
+  - Upgrade **Admin Overview** into a 4-card Bento KPI Command Center (ready agents, live model health bar, accounts/groups, cumulative proxy traffic & tokens) with one-click copy for OpenAI/Anthropic/Gemini proxy URLs.
+  - Redesign **Agent Management** into a `cc-switch`-style 2-column card grid with inline model-routing switchers (`group` / `account` / `model` / official) and clean action footers.
+  - Add live session-count badges to `IconRail`, port/active-run telemetry to `StatusBar`, and 4-second silent background session list sync + instant state-transition refresh in `ContextSidebar`.
+  - Complete feature parity for **Projects** (inline edit, agent bind/unbind + `/p/<project>/<agent>` proxy URL copy, task status transitions & delete), **Tasks** (2.5s auto-polling, status filters, approval comments, expandable step output & jump-to-session), and **Routing** (full System Prompt rewrite rule CRUD).
+  - Introduce reusable keyboard-friendly **`SearchSelect`** across provider presets (314+), group model pickers, project assignment, agent filters, and task switchers.
+- **3-Source Model Catalog & Provider Presets (`core/model-catalog`)**:
+  - Aggregate **`models.dev`**, **`OpenRouter`**, and **`LiteLLM`** (`scripts/build-model-catalog.ts`) into 314+ provider presets and 18,000+ model capability records (`contextWindow`, `maxOutputTokens`, `vision`, `reasoningEfforts`, `deprecated`).
+  - Auto-sync every 24h via R2 (`oar-down.snow-agent.com/model-catalog.json`) with automatic 3-source fallback and built-in offline baseline, exposed at `GET /api/catalog`, `POST /api/catalog/sync`, and `GET /api/catalog/lookup` (plus `oar_catalog_lookup` / `oar_catalog_sync` MCP tools).
+  - Enrich **Accounts** with searchable provider presets and **Models** with `识图`, context-size, reasoning-effort, and deprecation badges.
+- **Structured Module Logs & Full URL Query Sync**:
+  - Upgrade `appendModuleLog` / `parseModuleLine` (`core/proxy/file-logger.ts`) to persist structured JSON metadata (`endpoint`, `agent`, `model`, `reasoning`, `permission`, `sessionId`, `durationMs`, `prompt`, `error`) while remaining backwards-compatible with legacy log lines, and fix `queryModuleLogs()` date-descending sorting.
+  - Sync active tabs, sub-views, filters, and selected items to URL parameters across both the React Workbench and legacy Vue UI so page refreshes preserve state.
+- **Cross-Platform Agent Install & Compatibility**:
+  - Race `registry.npmjs.org` and `registry.npmmirror.com` for agent update checks, auto-fallback `npm install -g` to `npmmirror` on network failures, strip noisy `npm warn install-scripts` output after auto-allowed retries, support standalone non-Node installers, and add `POST /api/agents/install-node` (`brew` / `winget`).
+  - Expand `ensureUserBinPath()` (`core/config/index.ts`) to scan `~/.nvm/versions/node/*/bin`, `~/.fnm`, `~/.volta`, `~/.bun`, `~/.cargo`, `pnpm`, and `/Applications/DeepSeek Harness.app` so `dsh` and multi-version CLIs are reliably detected.
+  - Set `WEBKIT_DISABLE_DMABUF_RENDERER=1` on Linux (`src-tauri/src/main.rs`) to prevent WebKitGTK blank viewports on Ubuntu.
+
 ## [0.0.22] — 2026-12-27
 
 ### Antigravity Enterprise Gateway & Built-In Model Catalog

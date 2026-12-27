@@ -6,9 +6,9 @@
 
 # Open Agent Router
 
-### One Port. All Agents.
+### One Control Plane for All Your AI Coding Agents.
 
-**A desktop AI agent routing manager. Per-project routing, configure accounts once and share across all agents. Built-in usage stats, request capture and auto-failover — one local port for every agent.**
+**Smart model routing, automatic 429 failover, unified multi-agent sessions, Git diff review, DAG workflows, and remote orchestration — all running locally on a single port (`:26969`).**
 
 <br/>
 
@@ -19,11 +19,23 @@
 
 <br/>
 
-**English** · [中文](https://www.open-agent-router.com/zh-CN/) · [한국어](https://www.open-agent-router.com/ko/)
+**English** · [简体中文](./README.zh-CN.md) · [한국어](./README.ko.md) · [Website](https://www.open-agent-router.com)
 
 </div>
 
-## 📸 Projects
+## ⚡ Why Open Agent Router?
+
+| Capability | Native CLIs | Config Switchers | **Open Agent Router** |
+| :--- | :---: | :---: | :---: |
+| Multi-provider keypool & 429 auto-failover | ❌ | ⚠️ Manual switch | ✅ Automatic weighted rotation |
+| Cross-protocol adapter (OpenAI ↔ Anthropic ↔ Gemini) | ❌ | ⚠️ Partial | ✅ Zero-config auto-conversion |
+| Unified multi-agent session & history workbench | ❌ | ❌ | ✅ Live SSE stream + `⌘K` palette |
+| Visual DAG Workflows + Human-in-the-loop approvals | ❌ | ❌ | ✅ Multi-step agent + shell + gates |
+| Cross-agent shared memory & distillation | ❌ | ❌ | ✅ Quality-gated + ACL governance |
+| Remote orchestration (HTTP API / MCP / WeChat) | ❌ | ❌ | ✅ Built-in REST, `oar mcp`, WeChat |
+| 100% Local-first (SQLite, zero cloud lock-in) | ⚠️ | ✅ | ✅ Single binary + Tauri desktop |
+
+## 📸 Workbench & Projects
 
 <p align="center">
   <img src="assets/screenshot-projects.png" alt="OAR Projects View" width="720"/>

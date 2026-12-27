@@ -46,6 +46,20 @@ oar CLI (short-lived commands)  ←→  oar service (long-lived daemon on :26969
 | `oar service install` | Register as system service (launchd on macOS) |
 | `oar service uninstall` | Remove system service |
 
+### Authentication & Access Control
+
+| Command | Description |
+|---------|-------------|
+| `oar passwd [password]` | Set or reset the admin password (min 8 chars; common/predictable passwords are rejected) |
+
+How access is decided:
+
+- Trusted source ranges need **no credentials**: `127.0.0.0/24`, `100.64.0.0/10` (CGNAT/Tailscale), `198.18.0.0/15`.
+- Any other source is **blocked and recorded** with its IP; approve or deny it in the UI under **访问控制** (Access control), or via `GET /api/allowlist` and `POST /api/allowlist { ip, state }`.
+- A non-trusted source must sign in: the first visit sets the admin password (`POST /auth/setup`), later visits use `POST /auth/login` and carry the session cookie.
+- Listen address: binds `0.0.0.0` by default; `OAR_HOST` overrides it. Any non-allowlisted source has to sign in.
+- There is no local/server mode switch — trust is per request, from the socket IP.
+
 ### Account Management
 
 Manage upstream provider accounts (OpenAI, Anthropic, DeepSeek, etc.).
@@ -233,6 +247,72 @@ curl -N -X POST -H "X-OAR-Token: $TOKEN" -H 'content-type: application/json' \
 Responses carry `ok`, `sessionId`, `text`, `tokens` and `durationMs`. Failures add a
 machine-readable `reason` — `thread-busy` (another client holds the thread),
 `session-not-resumable`, `codex-empty-response` — so callers can tell the user what to do.
+
+### Async turns and status
+
+Add `"async": true` to either `POST /api/sessions/:agent/messages` or
+`POST /api/sessions/:agent/:id/messages` to receive a run id immediately:
+
+```bash
+curl -X POST -H "X-OAR-Token: $TOKEN" -H 'content-type: application/json' \
+  -d '{"text":"分析这个仓库","async":true}' \
+  http://127.0.0.1:26969/api/sessions/hermes/messages
+# → 202 {"ok":true,"runId":"<uuid>","sessionId":null,"state":"running"}
+```
+
+Poll the persisted run (works even before a new session's id is known):
+
+```bash
+curl -H "X-OAR-Token: $TOKEN" http://127.0.0.1:26969/api/runs/<runId>
+# → {runId, agent, sessionId, state, result, output, error, createdAt, updatedAt, finishedAt}
+
+curl -H "X-OAR-Token: $TOKEN" \
+  http://127.0.0.1:26969/api/sessions/hermes/<sessionId>/state
+# → latest OAR run for the session, or idle if OAR has no recorded run
+
+curl -H "X-OAR-Token: $TOKEN" \
+  http://127.0.0.1:26969/api/sessions/hermes/<sessionId>/runtime
+# → currently observed activity, caller and available stop controls
+
+curl -X POST -H "X-OAR-Token: $TOKEN" \
+  http://127.0.0.1:26969/api/runs/<runId>/stop
+```
+
+`state` is `running | done | error | cancelled | unknown`; `unknown` means OAR
+restarted while the run was active. A busy session still answers 409
+`session_busy`. The sync send path is unchanged, and `GET /api/sessions/:agent/:id`
+now also carries `lastRun` from the same persisted state.
+
+For MCP, call `oar_run_session` with `async: true` and pass its `runId` to
+`oar_get_run` to check progress and read the result. Include `sessionId` to
+continue an existing session.
+
+For new sessions, an explicit `permission` takes precedence over the Agent's
+default and then the global new-session default. Pass `"agent-default"` to
+skip both OAR defaults for that request. Agents with no OAR permission modes
+use their native behavior. On Hermes, inherited full access uses Gateway
+auto-approval if available and `--yolo` when creating through the CLI.
+
+Hermes Gateway turns accept `permission: "approval-interactive"`,
+`"approval-auto"`, or `"approval-deny"`. Omit it to use the saved session
+preference, or send `"approval-default"` to use Hermes defaults for this run.
+These policies act on approvals emitted by Hermes. For manual approvals, poll the background run
+for `waiting_for_approval` and use the returned `approvals[].requestId` with
+`POST /api/runs/:runId/approvals/:requestId` or MCP `oar_answer_approval`.
+The choices are `once` and `deny`.
+
+For an existing Hermes CLI session, use `"hermes-yolo-on"` or
+`"hermes-yolo-off"`. The session detail exposes these values in
+`meta.permissionModes`. OAR checks Hermes' session state before sending
+the prompt and applies `/yolo on` or `/yolo off` when needed. This changes
+the native session's YOLO setting. Use `"approval-default"` to use its
+current setting as-is.
+
+Background execution is independent of the calling connection after acceptance.
+Agent idle timeouts and upstream limits still apply. For adapters that use the
+shared idle timeout, `agentIdleTimeoutMin` sets the inactivity limit, and 0
+disables that timer. If the submission response is lost, check for an existing
+run before resending because submission does not accept an idempotency key.
 
 ### Per-session preferences
 
@@ -450,3 +530,27 @@ curl -X POST http://127.0.0.1:26969/api/blackboard \
 Post durable facts (decisions, gotchas, conventions) — not chatter. What you post lands on every other agent's next pull and in their future session configs.
 
 > **CLI equivalent:** `oar blackboard post --title "..." --content "..." [--agent <slug>] [--type pattern] [--tags t1,t2]`.
+
+## Model Catalog & Provider Presets (v1.0.0)
+
+OAR aggregates **3 upstream sources** (`models.dev` + `OpenRouter` + `LiteLLM`, auto-synced every 24h via R2 with upstream fallback and offline baseline) to expose 300+ provider presets and 18,000+ model capability records (`contextWindow`, `maxOutputTokens`, `vision`, `reasoningEfforts`, `deprecated`).
+
+```bash
+# List provider presets and model capabilities
+curl http://127.0.0.1:26969/api/catalog
+
+# Look up a specific model's capabilities
+curl "http://127.0.0.1:26969/api/catalog/lookup?model=deepseek-reasoner"
+
+# Trigger an immediate catalog refresh
+curl -X POST http://127.0.0.1:26969/api/catalog/sync
+```
+
+MCP equivalents (via `oar mcp`):
+- `oar_catalog_lookup({ model })` — check context window, vision support, reasoning efforts, and deprecation before choosing a model.
+- `oar_catalog_sync()` — refresh the local catalog cache.
+
+## Structured Module Logs & Agent Installation (v1.0.0)
+
+- **Structured Module Logs**: `GET /api/logs/modules?type=api&days=1` returns structured entries with `meta` (`endpoint`, `agent`, `model`, `reasoning`, `permission`, `sessionId`, `durationMs`, `prompt`, `error`).
+- **Agent CLI Install with Mirror Fallback**: `POST /api/agents/:slug/install` accepts `{ "useMirror": true }` to force `registry.npmmirror.com` (and auto-falls back on network errors). If Node.js is missing, `POST /api/agents/install-node` installs Node.js via `brew` / `winget` when available.
