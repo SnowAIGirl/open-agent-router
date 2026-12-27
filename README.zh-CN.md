@@ -39,6 +39,22 @@
 
 ---
 
+## 📸 v1.0.0 新版工作台实机预览
+
+<p align="center">
+  <img src="assets/screenshot-workbench.png" alt="OAR v1.0.0 Bento 指标指挥中心" width="760"/>
+</p>
+
+| Agent 路由管理卡片 | 3 数据源模型能力库（识图 / 上下文 / 推理档位） |
+| :---: | :---: |
+| <img src="assets/screenshot-agents.png" alt="OAR Agent 接入与路由管理" width="380"/> | <img src="assets/screenshot-models.png" alt="OAR 模型目录与能力标签" width="380"/> |
+
+<p align="center">
+  <img src="assets/screenshot-logs.png" alt="OAR 代理请求与结构化模块日志" width="760"/>
+</p>
+
+---
+
 ## 📥 下载安装
 
 | 平台 | CLI 二进制 | 桌面端安装包 |

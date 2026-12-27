@@ -39,6 +39,22 @@
 
 ---
 
+## 📸 v1.0.0 워크벤치 미리보기
+
+<p align="center">
+  <img src="assets/screenshot-workbench.png" alt="OAR v1.0.0 Bento Command Center" width="760"/>
+</p>
+
+| 에이전트 라우팅 카드 | 3개 업스트림 모델 카탈로그 |
+| :---: | :---: |
+| <img src="assets/screenshot-agents.png" alt="OAR Agent Management" width="380"/> | <img src="assets/screenshot-models.png" alt="OAR Model Catalog" width="380"/> |
+
+<p align="center">
+  <img src="assets/screenshot-logs.png" alt="OAR Proxy & Module Logs" width="760"/>
+</p>
+
+---
+
 ## 📥 다운로드 및 설치
 
 | 플랫폼 | CLI 바이너리 | 데스크톱 앱 |

@@ -35,10 +35,18 @@
 | Remote orchestration (HTTP API / MCP / WeChat) | ❌ | ❌ | ✅ Built-in REST, `oar mcp`, WeChat |
 | 100% Local-first (SQLite, zero cloud lock-in) | ⚠️ | ✅ | ✅ Single binary + Tauri desktop |
 
-## 📸 Workbench & Projects
+## 📸 v1.0.0 Workbench Preview
 
 <p align="center">
-  <img src="assets/screenshot-projects.png" alt="OAR Projects View" width="720"/>
+  <img src="assets/screenshot-workbench.png" alt="OAR v1.0.0 Bento Command Center" width="760"/>
+</p>
+
+| Agent Routing Cards (`cc-switch` style) | 3-Source Model Catalog (18,000+ Models) |
+| :---: | :---: |
+| <img src="assets/screenshot-agents.png" alt="OAR Agent Management" width="380"/> | <img src="assets/screenshot-models.png" alt="OAR Model Catalog" width="380"/> |
+
+<p align="center">
+  <img src="assets/screenshot-logs.png" alt="OAR Proxy & Module Logs" width="760"/>
 </p>
 
 ## 📥 Download
