@@ -2,6 +2,21 @@
 
 Notable changes to Open Agent Router. Versions follow the release version in `package.json`.
 
+## [1.0.1] — 2026-12-29
+
+### DeepSeek Harness ACP, Multimodal Attachments & Real Model/Reasoning Fidelity
+
+- **DeepSeek Harness (`dsh`) ACP Upgrade**: Switch `dsh` sending from one-shot `headless --json` to `dsh --profile acp` (JSON-RPC over stdio) with live streaming text, thinking/tool activity updates, dynamic model & `reasoning_effort` (`off` / `low` / `high` / `max`) switching, permission bridging, and `session/cancel`.
+- **Preserve Native `dsh` Reasoning Levels**: Keep `dsh`'s full native `['off', 'low', 'high', 'max']` effort list instead of intersecting it down against generic catalog entries, and map `off` to `Off` in `sessionEffortLabel()`.
+- **Real Model Echo (No Fake Default Label)**: Remove the misleading "默认模型" placeholder in both the React Workbench and legacy Vue composer; resolve and highlight the actual model (`prefs.model → activeMeta.model → agent.defaultModel → modelOptions[0]`).
+- **Session Duration, Tokens & Context Window**: Return aggregated `durationMs`, `lastDurationMs`, `runCount`, fallback summed `tokens`, and catalog `contextWindow` / `vision` / `reasoningEfforts` from `GET /api/sessions/:agent/:id`, displayed directly in the session header alongside per-model effort filtering.
+- **Full-Pipeline Multimodal Attachments**: Unify native image/file attachment extraction across `codex`, `claude`, `hermes`, `kimi`, `openclaw`, `opencode`, `dsh`, and `antigravity`, add attachment cards/galleries in both UIs, and preserve URL/base64/`inlineData`/`inline_data` images across protocol converters.
+- **Reliability Fixes**:
+  - Inspect full request body (not only first 64 KB) for multimodal vision routing filter in `proxy.ts`.
+  - Apply `last-writer-wins` timestamp check when `prefs.reasoning === ''` in `session-prefs.ts` so newer native CLI changes aren't masked.
+  - Fix `AgentIcon` transient failure caching & letter flashing with synchronous resolved SVG caching.
+  - Restrict `POST /api/sessions/files/open` to local clients without forwarded headers.
+
 ## [1.0.0] — 2026-12-28
 
 ### Next-Gen Workbench, 3-Source Model Catalog & Cross-Platform Hardening
