@@ -2,6 +2,16 @@
 
 Notable changes to Open Agent Router. Versions follow the release version in `package.json`.
 
+## [1.0.2] — 2026-12-31
+
+### Reliable Stop State, Agent Session Defaults & Remote Attachment Proxy
+
+- **Immediate Process-Tree Stop & `stopping` State**: Call `killProcessTree(run.process.pid)` directly inside `stopRun()` as a safety net after aborting, expose `stopping: boolean` on `SessionRuntime`, and show `停止中…` in the Workbench stop button until the process exits.
+- **Stop Forcing `models()[0]` on Unspecified Model**: Remove `(await this.models())[0]` fallbacks in `codex` `sendTurn()` / `spawnCodexDetached()` and `defaults()`, plus `defaults()` `[0]` fallbacks across `hermes`, `antigravity`, `dsh`, and `kimi`, so unset models truly follow each agent's own native config (e.g. `~/.codex/config.toml`).
+- **Agent-Level Session Defaults**: Add optional `defaultModel`, `defaultReasoning`, `defaultPermission`, and `defaultCwd` fields to `agents.json` / `GET /api/agents` / `PATCH /api/agents/:slug`, expose `availableModels` and `nativeDefaultModel` / `nativeDefaultReasoning`, and wire dropdown selectors (not free-text inputs) in both the React Workbench and legacy Vue UI. Updating `newSessionPermission` now syncs `agents.json`'s `defaultPermission` so external API launches stay consistent.
+- **Backfill Observed Session Metadata**: New sessions launched through `POST /api/sessions/:agent/messages` (sync, async, and stream) persist resolved effective parameters into `session_meta`, and backfill actual observed `meta.model` / `meta.reasoning` / `meta.cwd` from the native session record once available.
+- **Remote Server Attachment Proxy**: Add `GET /api/sessions/files/proxy?url=...&download=1` (`http`/`https` only, sandboxed, `nosniff`, 30s timeout) and route loopback URL attachments through OAR when viewing from a remote host or node in both React and Vue UIs while hiding local open/reveal actions.
+
 ## [1.0.1] — 2026-12-29
 
 ### DeepSeek Harness ACP, Multimodal Attachments & Real Model/Reasoning Fidelity
